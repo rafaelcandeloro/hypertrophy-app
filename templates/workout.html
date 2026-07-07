@@ -38,7 +38,14 @@
   <div class="px-4 pt-3 pb-2">
     <div class="flex items-center justify-between">
       <div>
-        <div class="font-bold">{{ card.exercise.name }}</div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold">{{ card.exercise.name }}</span>
+          {% if card.weight_note %}
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
+            {{ card.weight_note }}
+          </span>
+          {% endif %}
+        </div>
         <div class="text-xs text-zinc-400">
           {{ card.exercise.muscle_group }} ·
           {{ card.exercise.sets_target }} sets ·
@@ -83,7 +90,8 @@
                 class="w-7 h-7 rounded-lg bg-zinc-700 text-zinc-300 text-sm font-bold active:bg-zinc-600 flex items-center justify-center shrink-0">−</button>
         <input id="w-{{ card.exercise.id }}-{{ s.set_number }}"
                type="number" inputmode="decimal" step="{{ card.exercise.weight_increment }}"
-               value="{{ s.weight|int if s.weight == s.weight|int else s.weight }}"
+               value="{{ '' if s.weight == 0 and not s.completed else (s.weight|int if s.weight == s.weight|int else s.weight) }}"
+               placeholder="0"
                class="w-16 text-center bg-zinc-700 rounded-lg py-1.5 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-blue-500"
                {% if s.completed %}readonly{% endif %}/>
         <button onclick="adjust('w','{{ card.exercise.id }}','{{ s.set_number }}',{{ card.exercise.weight_increment }})"

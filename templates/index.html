@@ -2,8 +2,10 @@
 {% block title %}Home — Hypertrophy{% endblock %}
 {% block content %}
 
-<h1 class="text-2xl font-bold mb-1">Good {{ "morning" if now_hour < 12 else ("afternoon" if now_hour < 17 else "evening") }}</h1>
-<p class="text-zinc-400 text-sm mb-5">{{ today }}</p>
+<div class="flex items-baseline justify-between mb-5">
+  <h1 class="text-2xl font-bold">Workouts</h1>
+  <span class="text-zinc-500 text-sm">{{ today }}</span>
+</div>
 
 <!-- Resume open session if any -->
 {% for s in open_sessions %}
@@ -14,11 +16,22 @@
 </a>
 {% endfor %}
 
+{% if not program_data %}
+<div class="text-center py-20 text-zinc-500">
+  <div class="text-5xl mb-4">🏋️</div>
+  <p class="font-semibold text-white mb-1">No programs yet</p>
+  <p class="text-sm mb-5">Create your program and add your exercises.</p>
+  <a href="/manage" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold px-6 py-3 rounded-xl inline-block">
+    + Create Program
+  </a>
+</div>
+{% else %}
+
 {% for pd in program_data %}
 <div class="mb-6">
   <div class="flex items-baseline justify-between mb-2">
     <h2 class="font-bold text-lg">{{ pd.program.name }}</h2>
-    <span class="text-xs text-zinc-500">{{ pd.program.description[:40] }}…</span>
+    <a href="/manage" class="text-xs text-zinc-500 hover:text-zinc-300">edit</a>
   </div>
 
   {% if pd.next_day %}
@@ -41,4 +54,5 @@
 </div>
 {% endfor %}
 
+{% endif %}
 {% endblock %}

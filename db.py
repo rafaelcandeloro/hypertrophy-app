@@ -35,6 +35,7 @@ def init_db():
             rest_sec         INTEGER DEFAULT 90,
             weight_increment REAL DEFAULT 2.5,
             exercise_order   INTEGER DEFAULT 0,
+            weight_note      TEXT DEFAULT '',
             FOREIGN KEY (workout_day_id) REFERENCES workout_days(id) ON DELETE CASCADE
         );
         CREATE TABLE IF NOT EXISTS sessions (
@@ -59,4 +60,10 @@ def init_db():
         );
     """)
     conn.commit()
+    # Migrate: add weight_note if DB predates this column
+    try:
+        conn.execute("ALTER TABLE exercises ADD COLUMN weight_note TEXT DEFAULT ''")
+        conn.commit()
+    except Exception:
+        pass
     conn.close()

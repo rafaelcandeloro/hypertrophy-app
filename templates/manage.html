@@ -51,6 +51,15 @@
           <input id="ex-rest-{{ dd.day.id }}" type="number" inputmode="numeric" placeholder="Rest sec" value="90"
                  class="bg-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"/>
         </div>
+        <select id="ex-note-{{ dd.day.id }}"
+                class="w-full bg-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500">
+          <option value="">Weight unit (optional)</option>
+          <option value="per dumbbell">per dumbbell</option>
+          <option value="total">total</option>
+          <option value="per side">per side</option>
+          <option value="each arm">each arm</option>
+          <option value="per leg">per leg</option>
+        </select>
         <button onclick="addExercise({{ dd.day.id }})"
                 class="w-full bg-blue-600 hover:bg-blue-500 rounded-lg py-2 text-sm font-semibold transition">
           Add Exercise
@@ -94,8 +103,9 @@ async function addExercise(dayId) {
       sets:      document.getElementById(`ex-sets-${dayId}`).value,
       reps_min:  document.getElementById(`ex-rmin-${dayId}`).value,
       reps_max:  document.getElementById(`ex-rmax-${dayId}`).value,
-      increment: document.getElementById(`ex-inc-${dayId}`).value,
-      rest:      document.getElementById(`ex-rest-${dayId}`).value,
+      increment:   document.getElementById(`ex-inc-${dayId}`).value,
+      rest:        document.getElementById(`ex-rest-${dayId}`).value,
+      weight_note: document.getElementById(`ex-note-${dayId}`).value,
     })
   });
   location.reload();

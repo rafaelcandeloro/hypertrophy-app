@@ -1,15 +1,34 @@
+import re
 from flask import Flask, render_template, request, redirect, url_for, jsonify
 from datetime import date, datetime
 from db import get_db, init_db
 from overload import get_suggestion, next_workout_day
 from seed import seed
 
+_DB_KEYWORDS = re.compile(
+    r'\b(dumbbell|db|lateral raise|hammer curl|fly|flye|shrug)\b', re.IGNORECASE
+)
+
+def resolve_weight_note(exercise) -> str:
+    """Return weight note: prefer manual setting, else auto-detect dumbbell exercises."""
+    if exercise["weight_note"]:
+        return exercise["weight_note"]
+    if _DB_KEYWORDS.search(exercise["name"]):
+        return "per dumbbell"
+    return ""
+
 app = Flask(__name__)
 
 
+_seeded = False
+
 @app.before_request
 def setup():
+    global _seeded
     init_db()
+    if not _seeded:
+        seed()
+        _seeded = True
 
 
 # ── Home ──────────────────────────────────────────────────────────────────────
@@ -40,7 +59,7 @@ def index():
 
     conn.close()
     return render_template("index.html", program_data=program_data, open_sessions=open_sessions,
-                           today=today, now_hour=datetime.now().hour)
+                           today=today)
 
 
 # ── Start or resume a workout ─────────────────────────────────────────────────
@@ -113,6 +132,7 @@ def workout(day_id):
         all_done = all(s["completed"] for s in sets_data)
         exercise_cards.append({
             "exercise": ex,
+            "weight_note": resolve_weight_note(ex),
             "suggestion": suggestion,
             "sets": sets_data,
             "all_done": all_done,
@@ -300,12 +320,13 @@ def add_exercise():
     conn = get_db()
     conn.execute("""
         INSERT INTO exercises (workout_day_id, name, muscle_group, sets_target,
-            reps_min, reps_max, rest_sec, weight_increment, exercise_order)
-        VALUES (?,?,?,?,?,?,?,?,
+            reps_min, reps_max, rest_sec, weight_increment, weight_note, exercise_order)
+        VALUES (?,?,?,?,?,?,?,?,?,
             (SELECT COALESCE(MAX(exercise_order)+1,0) FROM exercises WHERE workout_day_id=?))
     """, (d["day_id"], d["name"], d.get("muscle",""), int(d.get("sets",3)),
           int(d.get("reps_min",8)), int(d.get("reps_max",12)),
-          int(d.get("rest",90)), float(d.get("increment",2.5)), d["day_id"]))
+          int(d.get("rest",90)), float(d.get("increment",2.5)),
+          d.get("weight_note",""), d["day_id"]))
     conn.commit()
     conn.close()
     return jsonify({"ok": True})
@@ -346,5 +367,4 @@ def add_day():
 
 if __name__ == "__main__":
     init_db()
-    seed()
     app.run(host="0.0.0.0", port=5050, debug=True)
