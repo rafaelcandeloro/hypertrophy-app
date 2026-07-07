@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ sess.day_name }} — {{ sess.date }}{% endblock %}
+{% block content %}
+
+<a href="/history" class="text-zinc-400 text-sm mb-3 block">← Back to history</a>
+
+<h1 class="text-xl font-bold">{{ sess.day_name }}</h1>
+<p class="text-zinc-400 text-sm mb-4">{{ sess.program_name }} · {{ sess.date }}</p>
+
+<div class="space-y-3">
+  {% for ex in exercises %}
+  <div class="bg-zinc-800 rounded-xl px-4 py-3">
+    <div class="flex justify-between items-start mb-1">
+      <div>
+        <div class="font-semibold">{{ ex.name }}</div>
+        <div class="text-xs text-zinc-400">{{ ex.muscle_group }}</div>
+      </div>
+      <div class="text-xs text-zinc-400 text-right">
+        {{ "{:,.0f}".format(ex.volume or 0) }} lbs vol
+      </div>
+    </div>
+    {% if ex.sets_summary %}
+    <div class="text-sm font-mono text-zinc-300 mt-1">{{ ex.sets_summary }}</div>
+    {% else %}
+    <div class="text-xs text-zinc-600">No sets logged</div>
+    {% endif %}
+    <a href="/progress/{{ ex.rowid if ex.rowid else '' }}" class="text-xs text-zinc-500 hover:text-zinc-300 mt-1 block">
+      View progress →
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

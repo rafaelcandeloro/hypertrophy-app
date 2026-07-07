@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Manage Programs{% endblock %}
+{% block content %}
+
+<h1 class="text-2xl font-bold mb-4">Programs</h1>
+
+{% for pd in program_data %}
+<div class="mb-6 bg-zinc-800 rounded-xl overflow-hidden">
+  <div class="px-4 py-3 border-b border-zinc-700">
+    <div class="font-bold">{{ pd.program.name }}</div>
+    <div class="text-xs text-zinc-400">{{ pd.program.description }}</div>
+  </div>
+
+  {% for dd in pd.days %}
+  <div class="border-b border-zinc-700/50">
+    <div class="px-4 py-2 bg-zinc-700/30 text-sm font-semibold">{{ dd.day.name }}</div>
+    {% for ex in dd.exercises %}
+    <div class="flex items-center justify-between px-4 py-2 border-t border-zinc-700/30">
+      <div>
+        <div class="text-sm">{{ ex.name }}</div>
+        <div class="text-xs text-zinc-500">
+          {{ ex.muscle_group }} · {{ ex.sets_target }}×{{ ex.reps_min }}–{{ ex.reps_max }}
+          · +{{ ex.weight_increment }}lb inc
+        </div>
+      </div>
+      <button onclick="deleteExercise({{ ex.id }}, this)"
+              class="text-xs text-red-500 hover:text-red-400 px-2 py-1">✕</button>
+    </div>
+    {% endfor %}
+
+    <!-- Add exercise form -->
+    <div class="px-4 py-2 border-t border-zinc-700/30">
+      <button onclick="toggleAddEx({{ dd.day.id }})"
+              class="text-xs text-blue-400 hover:text-blue-300">+ Add exercise</button>
+      <div id="add-ex-{{ dd.day.id }}" class="hidden mt-2 space-y-2">
+        <input id="ex-name-{{ dd.day.id }}" type="text" placeholder="Exercise name"
+               class="w-full bg-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ex-muscle-{{ dd.day.id }}" type="text" placeholder="Muscle group"
+                 class="bg-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+          <div class="flex gap-1">
+            <input id="ex-sets-{{ dd.day.id }}" type="number" inputmode="numeric" placeholder="Sets" value="3"
+                   class="w-full bg-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+          </div>
+          <input id="ex-rmin-{{ dd.day.id }}" type="number" inputmode="numeric" placeholder="Min reps" value="8"
+                 class="bg-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+          <input id="ex-rmax-{{ dd.day.id }}" type="number" inputmode="numeric" placeholder="Max reps" value="12"
+                 class="bg-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+          <input id="ex-inc-{{ dd.day.id }}" type="number" inputmode="decimal" placeholder="Increment lbs" value="2.5"
+                 class="bg-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+          <input id="ex-rest-{{ dd.day.id }}" type="number" inputmode="numeric" placeholder="Rest sec" value="90"
+                 class="bg-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+        </div>
+        <button onclick="addExercise({{ dd.day.id }})"
+                class="w-full bg-blue-600 hover:bg-blue-500 rounded-lg py-2 text-sm font-semibold transition">
+          Add Exercise
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+<!-- New Program -->
+<div class="bg-zinc-800 rounded-xl px-4 py-4 mb-4">
+  <h3 class="font-semibold mb-3">New Program</h3>
+  <input id="new-prog-name" type="text" placeholder="Program name"
+         class="w-full bg-zinc-700 rounded-lg px-3 py-2 text-sm mb-2 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+  <input id="new-prog-desc" type="text" placeholder="Description (optional)"
+         class="w-full bg-zinc-700 rounded-lg px-3 py-2 text-sm mb-2 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+  <button onclick="addProgram()"
+          class="w-full bg-blue-600 hover:bg-blue-500 rounded-lg py-2 text-sm font-semibold transition">
+    Create Program
+  </button>
+</div>
+
+<script>
+function toggleAddEx(dayId) {
+  const el = document.getElementById(`add-ex-${dayId}`);
+  el.classList.toggle('hidden');
+}
+
+async function addExercise(dayId) {
+  const name = document.getElementById(`ex-name-${dayId}`).value.trim();
+  if (!name) return alert('Exercise name required');
+  await fetch('/api/exercise/add', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      day_id:    dayId,
+      name:      name,
+      muscle:    document.getElementById(`ex-muscle-${dayId}`).value,
+      sets:      document.getElementById(`ex-sets-${dayId}`).value,
+      reps_min:  document.getElementById(`ex-rmin-${dayId}`).value,
+      reps_max:  document.getElementById(`ex-rmax-${dayId}`).value,
+      increment: document.getElementById(`ex-inc-${dayId}`).value,
+      rest:      document.getElementById(`ex-rest-${dayId}`).value,
+    })
+  });
+  location.reload();
+}
+
+async function deleteExercise(exId, btn) {
+  if (!confirm('Remove this exercise?')) return;
+  await fetch(`/api/exercise/${exId}/delete`, {method:'POST'});
+  btn.closest('.flex.items-center').remove();
+}
+
+async function addProgram() {
+  const name = document.getElementById('new-prog-name').value.trim();
+  if (!name) return alert('Program name required');
+  await fetch('/api/program/add', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({name, description: document.getElementById('new-prog-desc').value})
+  });
+  location.reload();
+}
+</script>
+{% endblock %}
