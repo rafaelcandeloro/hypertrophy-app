@@ -2,7 +2,74 @@ import sqlite3, os
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hypertrophy.db")
 
+TURSO_URL = os.environ.get("TURSO_DATABASE_URL")
+TURSO_TOKEN = os.environ.get("TURSO_AUTH_TOKEN")
+
+
+class _Row:
+    """Mimics sqlite3.Row (index + column-name access) for libsql query results."""
+    __slots__ = ("_values", "_index")
+
+    def __init__(self, columns, values):
+        self._values = values
+        self._index = {name: i for i, name in enumerate(columns)}
+
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            return self._values[self._index[key]]
+        return self._values[key]
+
+    def keys(self):
+        return list(self._index.keys())
+
+    def __repr__(self):
+        return repr(dict(zip(self._index, self._values)))
+
+
+class _CursorWrapper:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    @property
+    def lastrowid(self):
+        return self._cursor.lastrowid
+
+    def _wrap(self, row):
+        columns = [d[0] for d in self._cursor.description]
+        return _Row(columns, row)
+
+    def fetchone(self):
+        row = self._cursor.fetchone()
+        return self._wrap(row) if row is not None else None
+
+    def fetchall(self):
+        return [self._wrap(r) for r in self._cursor.fetchall()]
+
+
+class _ConnWrapper:
+    """Wraps a libsql remote connection so it matches the sqlite3 API surface this app uses."""
+    def __init__(self, conn):
+        self._conn = conn
+
+    def execute(self, sql, params=()):
+        return _CursorWrapper(self._conn.execute(sql, params))
+
+    def executescript(self, sql):
+        return self._conn.executescript(sql)
+
+    def commit(self):
+        self._conn.commit()
+
+    def close(self):
+        self._conn.close()
+
+
 def get_db():
+    if TURSO_URL:
+        import libsql
+        conn = _ConnWrapper(libsql.connect(database=TURSO_URL, auth_token=TURSO_TOKEN))
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
