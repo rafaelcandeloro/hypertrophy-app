@@ -1,98 +1,101 @@
 """
-Seeds the Garou Physique Build 6-day program.
-Auto-runs on first launch if no programs exist in the DB.
+Seeds The Alexios Split 4-day program.
+Auto-runs on first launch if it doesn't already exist in the DB.
+Also retires programs from earlier iterations so re-deploys converge on this split.
 """
 
 from db import get_db, init_db
 
-GAROU = {
-    "name": "Garou Physique Build",
-    "description": "6-day PPL hypertrophy split. No belt, no weighted dips. Shoulder & lat emphasis.",
+ALEXIOS = {
+    "name": "The Alexios Split",
+    "description": "4-day, 5-exercise hypertrophy split. Heavy weighted core work, unilateral leg work for agility.",
     "days": [
         {
-            "name": "Day 1 — Push A (Chest + Delts + Abs)",
+            "name": "Workout 1 — Chest, Lats, Side Delts & Core",
             "exercises": [
                 # (name, muscle, sets, reps_min, reps_max, rest_sec, increment, weight_note)
-                ("Barbell Bench Press",            "Chest",     5, 5,  8,  180, 2.5, ""),
-                ("Incline DB Press",               "Chest",     5, 8,  10, 120, 2.5, "per dumbbell"),
-                ("Cable Lateral Raise",            "Delts",     4, 12, 15,  90, 2.5, ""),
-                ("DB Lateral Raise",               "Delts",     3, 15, 20,  60, 2.5, "per dumbbell"),
-                ("Overhead Rope Triceps Extension","Triceps",   3, 10, 12,  90, 2.5, ""),
-                ("Hanging Leg Raise",              "Abs",       3, 10, 15,  60, 0,   "bodyweight"),
+                ("Incline Barbell/DB Press",             "Chest",       4, 6,  10, 150, 2.5, ""),
+                ("Wide-Grip Pull-Up / Lat Pulldown",      "Lats",        4, 6,  10, 150, 2.5, ""),
+                ("Flat DB Press / Machine Chest Press",   "Chest",       3, 8,  12, 120, 2.5, "per dumbbell"),
+                ("DB / Cable Lateral Raise",              "Side Delts",  4, 12, 15,  75, 2.5, "per dumbbell"),
+                ("Weighted Cable Crunch",                 "Abs",         4, 8,  12,  90, 5.0, ""),
             ],
         },
         {
-            "name": "Day 2 — Pull A (Lat Width + Biceps)",
+            "name": "Workout 2 — Heavy Legs & Lower Core",
             "exercises": [
-                ("Pull-Ups",                 "Lats",    5, 5,  8,  180, 0,   "bodyweight"),
-                ("Lat Pulldown (Wide Grip)", "Lats",    4, 8,  12, 120, 2.5, ""),
-                ("Straight-Arm Pulldown",    "Lats",    3, 12, 15,  90, 2.5, ""),
-                ("Barbell Curl",             "Biceps",  3, 8,  10,  90, 2.5, ""),
-                ("Incline Seated DB Curl",   "Biceps",  3, 10, 12,  90, 2.5, "per dumbbell"),
+                ("Hack Squat / Heavy Leg Press",          "Quads",             4, 6,  10, 180, 10.0, ""),
+                ("Romanian Deadlift",                     "Hamstrings/Glutes", 4, 8,  10, 150, 5.0,  ""),
+                ("Bulgarian Split Squat / Walking Lunge",  "Legs (Unilateral)", 3, 10, 12, 120, 2.5,  "per dumbbell"),
+                ("Standing / Leg Press Calf Raise",       "Calves",            4, 12, 15,  60, 5.0,  ""),
+                ("Hanging Leg Raise",                     "Abs",               3, 10, 15,  60, 0,    "bodyweight (add DB between feet)"),
             ],
         },
         {
-            "name": "Day 3 — Legs A (Quad Priority + Delts + Abs)",
+            "name": "Workout 3 — Upper B (Shoulders, Back Thickness, Upper Chest)",
             "exercises": [
-                ("Hack Squat / Leg Press",  "Quads",   4, 6,  10, 180, 5.0, ""),
-                ("Leg Press",               "Quads",   4, 10, 12, 120, 10.0,""),
-                ("Leg Extension",           "Quads",   4, 12, 15,  90, 2.5, ""),
-                ("Standing Calf Raise",     "Calves",  4, 12, 15,  60, 5.0, ""),
-                ("Cable Lateral Raise",     "Delts",   3, 12, 15,  90, 2.5, ""),
-                ("DB Lateral Raise",        "Delts",   3, 15, 20,  60, 2.5, "per dumbbell"),
-                ("Cable Crunch",            "Abs",     2, 15, 20,  60, 2.5, ""),
+                ("Seated DB / Overhead Press",            "Shoulders",  4, 6,  10, 150, 2.5, "per dumbbell"),
+                ("Heavy Barbell / T-Bar Row",              "Back",       4, 6,  10, 150, 5.0, ""),
+                ("Incline Cable Flye",                    "Chest",      3, 12, 15,  75, 2.5, ""),
+                ("Face Pull / Reverse Pec Deck",           "Rear Delts", 4, 15, 20,  60, 2.5, ""),
+                ("Heavy DB Shrug",                        "Traps",      4, 8,  12,  90, 5.0, "per dumbbell"),
             ],
         },
         {
-            "name": "Day 4 — Shoulders & Arms",
+            "name": "Workout 4 — Limbs & Core (Low-Tax)",
             "exercises": [
-                ("Seated DB Shoulder Press",        "Shoulders", 4, 6,  10, 150, 2.5, "per dumbbell"),
-                ("Cable Lateral Raise",             "Delts",     4, 12, 15,  90, 2.5, ""),
-                ("Reverse Pec Deck",                "Rear Delts",4, 12, 15,  90, 2.5, ""),
-                ("Barbell Curl (superset →)",       "Biceps",    4, 8,  10,   0, 2.5, ""),
-                ("Close-Grip Bench Press (← super)","Triceps",   4, 8,  10,  90, 2.5, ""),
-            ],
-        },
-        {
-            "name": "Day 5 — Pull B (Back Thickness + Rear Delts)",
-            "exercises": [
-                ("Barbell Row",              "Back",       4, 6,  10, 180, 2.5, ""),
-                ("Seated Cable Row",         "Back",       4, 10, 12, 120, 2.5, ""),
-                ("Chest-Supported DB Row",   "Back",       3, 10, 12,  90, 2.5, "per dumbbell"),
-                ("Face Pull",               "Rear Delts", 4, 15, 20,  90, 2.5, ""),
-                ("Rear Delt Fly",           "Rear Delts", 3, 12, 15,  90, 2.5, "per dumbbell"),
-            ],
-        },
-        {
-            "name": "Day 6 — Legs B (Hamstring Maintenance + Delts)",
-            "exercises": [
-                ("Leg Press (High Foot)",    "Glutes/Hams", 4, 10, 12, 150, 10.0, ""),
-                ("Romanian Deadlift",        "Hamstrings",  3, 8,  10, 150, 5.0,  ""),
-                ("Seated Leg Curl",          "Hamstrings",  2, 10, 12,  90, 2.5,  ""),
-                ("Seated Calf Raise",        "Calves",      4, 15, 20,  60, 5.0,  ""),
-                ("DB Lateral Raise",         "Delts",       4, 15, 20,  60, 2.5,  "per dumbbell"),
+                ("Incline DB Curl / Preacher Curl",             "Biceps",     3, 10, 12, 75, 2.5, "per dumbbell"),
+                ("Skullcrusher / Overhead Cable Extension",     "Triceps",    3, 10, 12, 75, 2.5, ""),
+                ("Leg Extension",                               "Quads",      3, 12, 15, 75, 2.5, ""),
+                ("Seated / Lying Hamstring Curl",               "Hamstrings", 3, 12, 15, 75, 2.5, ""),
+                ("Weighted Decline Sit-up / Machine Crunch",    "Abs",        3, 10, 15, 60, 2.5, ""),
             ],
         },
     ],
 }
 
+# Programs from earlier iterations — deleted on seed so re-deploys don't leave stale splits around.
+RETIRED_PROGRAMS = ["Garou Physique Build"]
+
+
+def _delete_program(conn, program_id):
+    conn.execute("""
+        DELETE FROM set_logs WHERE session_id IN (
+            SELECT id FROM sessions WHERE workout_day_id IN (
+                SELECT id FROM workout_days WHERE program_id = ?
+            )
+        )
+    """, (program_id,))
+    conn.execute("""
+        DELETE FROM sessions WHERE workout_day_id IN (
+            SELECT id FROM workout_days WHERE program_id = ?
+        )
+    """, (program_id,))
+    conn.execute("DELETE FROM workout_days WHERE program_id = ?", (program_id,))
+    conn.execute("DELETE FROM programs WHERE id = ?", (program_id,))
+
 
 def seed():
     init_db()
     conn = get_db()
-    existing = {r["name"] for r in conn.execute("SELECT name FROM programs").fetchall()}
 
-    if GAROU["name"] in existing:
+    for row in conn.execute("SELECT id, name FROM programs").fetchall():
+        if row["name"] in RETIRED_PROGRAMS:
+            _delete_program(conn, row["id"])
+    conn.commit()
+
+    existing = {r["name"] for r in conn.execute("SELECT name FROM programs").fetchall()}
+    if ALEXIOS["name"] in existing:
         conn.close()
         return
 
     cur = conn.execute(
         "INSERT INTO programs (name, description) VALUES (?, ?)",
-        (GAROU["name"], GAROU["description"])
+        (ALEXIOS["name"], ALEXIOS["description"])
     )
     program_id = cur.lastrowid
 
-    for order, day in enumerate(GAROU["days"]):
+    for order, day in enumerate(ALEXIOS["days"]):
         cur2 = conn.execute(
             "INSERT INTO workout_days (program_id, name, day_order) VALUES (?, ?, ?)",
             (program_id, day["name"], order)
@@ -110,7 +113,7 @@ def seed():
 
     conn.commit()
     conn.close()
-    print("✓ Seeded Garou Physique Build")
+    print("✓ Seeded The Alexios Split")
 
 
 if __name__ == "__main__":
